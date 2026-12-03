@@ -290,6 +290,50 @@ ninja -C build
   }}
 }
 
+### Signing the macOS touch helper
+
+The macOS DMG contains `Sunshine.app/Contents/Helpers/SunshineTouch.app`. To test native touch, use an Apple
+Development identity and a macOS development provisioning profile that includes the target Mac and grants
+`com.apple.developer.hid.virtual.device`. Sign Sunshine and its helper with the same Apple team. The unsigned CI
+build can exercise compilation and packaging. macOS enforces the helper's entitlement when it creates the HID device.
+
+Quit Sunshine before signing a writable copy of the app. From the source checkout, set the path to the app, the
+provisioning profile, and the signing identity, then run the following in `bash`:
+
+```bash
+set -e
+app="/Applications/Sunshine.app"
+profile="/path/to/touch-helper.provisionprofile"
+identity="Apple Development: Your Name (TEAMID)"
+helper="$app/Contents/Helpers/SunshineTouch.app"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+security cms -D -i "$profile" > "$tmp/profile.plist"
+team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$tmp/profile.plist")"
+app_id="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$tmp/profile.plist")"
+hid="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.hid.virtual.device' "$tmp/profile.plist")"
+[[ "$hid" == true && "$app_id" == "$team."* && "$app_id" != *"*"* ]]
+
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ${app_id#"$team."}" "$helper/Contents/Info.plist"
+cp "$profile" "$helper/Contents/embedded.provisionprofile"
+plutil -create xml1 "$tmp/entitlements.plist"
+plutil -insert 'com\.apple\.application-identifier' -string "$app_id" "$tmp/entitlements.plist"
+plutil -insert 'com\.apple\.developer\.team-identifier' -string "$team" "$tmp/entitlements.plist"
+plutil -insert 'com\.apple\.developer\.hid\.virtual\.device' -bool YES "$tmp/entitlements.plist"
+
+# Sign the bundled libraries first, then give the helper its own entitlements and re-seal Sunshine.
+codesign --force --deep --sign "$identity" "$app"
+codesign --force --sign "$identity" --entitlements "$tmp/entitlements.plist" "$helper"
+codesign --force --sign "$identity" --entitlements src_assets/macos/entitlements.plist "$app"
+codesign --verify --deep --strict "$app"
+```
+
+With `native_pen_touch` enabled, connect a client that supports native touch. Check a tap, a drag, a two-finger pinch,
+and disconnect while a finger is still down. If you have multiple displays, select a secondary display and check
+that taps land on that screen. On older macOS versions, check single-finger compatibility and confirm that adding
+a second finger and disconnecting do not leave a mouse button pressed.
+
 ### Remote Build
 It may be beneficial to build remotely in some cases. This will enable easier building on different operating systems.
 

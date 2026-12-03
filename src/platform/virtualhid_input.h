@@ -17,6 +17,9 @@
 
 // local includes
 #include "src/platform/common.h"
+#ifdef __APPLE__
+  #include "src/platform/macos/touchscreen.h"
+#endif
 
 namespace platf::virtualhid {
 
@@ -83,6 +86,9 @@ namespace platf::virtualhid {
     input_context_t *global = nullptr;  ///< Shared global input context.
     std::unique_ptr<lvh::Touchscreen> touch;  ///< Per-client touchscreen.
     std::unique_ptr<lvh::PenTablet> pen;  ///< Per-client pen tablet.
+#ifdef __APPLE__
+    macos::touchscreen_t macos_touch;  ///< Display-bound macOS digitizer and fallback.
+#endif
     std::set<std::int32_t> active_touches;  ///< Active touchscreen contacts.
     std::set<lvh::PenButton> pressed_pen_buttons;  ///< Active pen tablet buttons.
   };

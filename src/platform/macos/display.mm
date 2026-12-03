@@ -5,7 +5,6 @@
 
 // standard includes
 #include <algorithm>
-#include <charconv>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -41,22 +40,6 @@ namespace platf {
   using namespace std::literals;
 
   namespace {
-    std::optional<CGDirectDisplayID> parse_display_id(std::string_view display_name) {
-      if (display_name.empty()) {
-        return std::nullopt;
-      }
-
-      CGDirectDisplayID display_id {};
-      const auto *const begin {display_name.data()};
-      const auto *const end {display_name.data() + display_name.size()};
-      const auto [ptr, ec] {std::from_chars(begin, end, display_id)};
-      if (ec != std::errc {} || ptr != end) {
-        return std::nullopt;
-      }
-
-      return display_id;
-    }
-
     OSType videotoolbox_pixel_format(const video::config_t &config) {
       const auto colorspace {video::colorspace_from_client_config(config, false)};
       return colorspace.bit_depth == 10 ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
@@ -515,7 +498,7 @@ namespace platf {
     // Default to main display
     CGDirectDisplayID display_id = CGMainDisplayID();
 
-    if (const auto configured_display_id {parse_display_id(display_name)}) {
+    if (const auto configured_display_id {display_helpers::parse_display_id(display_name)}) {
       display_id = *configured_display_id;
     } else if (!display_name.empty()) {
       BOOST_LOG(warning) << "Configured display ["sv << display_name

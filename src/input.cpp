@@ -1535,6 +1535,11 @@ namespace input {
    * @param packet The touch packet.
    */
   void passthrough(std::shared_ptr<input_t> &input, PSS_TOUCH_PACKET packet) {
+    if (packet->eventType == LI_TOUCH_EVENT_CANCEL_ALL) {
+      platf::touch_update(input->client_context.get(), {}, {.eventType = LI_TOUCH_EVENT_CANCEL_ALL});
+      return;
+    }
+
     const auto pointer_data = prepare_absolute_pointer_data(input, packet);
     if (!pointer_data) {
       return;
@@ -2397,6 +2402,10 @@ namespace input {
    * @param input Retained stream input state to reset.
    */
   void reset_input_state(const std::shared_ptr<input_t> &input) {
+#ifdef __APPLE__
+    auto &context = platf::virtualhid::get_client_context(input->client_context.get());
+    context.macos_touch.reset(*context.global);
+#endif
     reset_mouse_buttons();
     reset_keyboard_keys();
     reset_gamepads(input);
