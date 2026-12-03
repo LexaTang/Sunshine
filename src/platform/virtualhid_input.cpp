@@ -970,6 +970,11 @@ namespace platf::virtualhid {
 
   void touch_update(client_context_t &context, const touch_port_t &touch_port, const touch_input_t &touch) {
     if (!context.touch) {
+#ifdef __APPLE__
+      if (touch.eventType == LI_TOUCH_EVENT_CANCEL_ALL || (config::input.mouse && config::input.native_pen_touch)) {
+        context.macos_touch.update(*context.global, touch_port, touch);
+      }
+#endif
       return;
     }
 

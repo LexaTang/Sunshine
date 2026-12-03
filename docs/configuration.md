@@ -737,6 +737,9 @@ consent prompt for directory ACLs, so the Web UI shows setup steps for correctin
             When enabled, Sunshine will pass through native pen/touch events from Moonlight clients.
             <br>
             This can be useful to disable for older applications without native pen/touch support.
+            <br>
+            On macOS, this option enables touchscreen input when the bundled helper can create a virtual digitizer.
+            See [Signing the macOS touch helper](building.md#signing-the-macos-touch-helper) for development builds.
         </td>
     </tr>
     <tr>

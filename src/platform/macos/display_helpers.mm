@@ -4,6 +4,7 @@
  */
 // standard includes
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -36,6 +37,22 @@ namespace platf::display_helpers {
       }
     }
   }  // namespace
+
+  std::optional<CGDirectDisplayID> parse_display_id(std::string_view display_name) {
+    if (display_name.empty()) {
+      return std::nullopt;
+    }
+
+    CGDirectDisplayID display_id {};
+    const auto *const begin {display_name.data()};
+    const auto *const end {display_name.data() + display_name.size()};
+    const auto [ptr, ec] {std::from_chars(begin, end, display_id)};
+    if (ec != std::errc {} || ptr != end) {
+      return std::nullopt;
+    }
+
+    return display_id;
+  }
 
   void fill_black(CVPixelBufferRef pixel_buffer) {
     CVPixelBufferLockBaseAddress(pixel_buffer, 0);
@@ -95,6 +112,7 @@ namespace platf::display_helpers {
 
   void init_display_geometry(display_t &display, CGDirectDisplayID display_id) {
     apply_display_geometry(display, CGDisplayBounds(display_id), active_desktop_bounds(display_id));
+    display.output_name = std::to_string(display_id);
 
     BOOST_LOG(debug) << "Selected display bounds: "sv << display.offset_x << 'x' << display.offset_y << ' '
                      << display.logical_width << 'x' << display.logical_height;

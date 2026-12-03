@@ -22,6 +22,11 @@ else()
         BUNDLE DESTINATION .
         COMPONENT Runtime)
 
+    install(DIRECTORY "$<TARGET_BUNDLE_DIR:sunshine-touch-helper>/"
+            DESTINATION "${MAC_BUNDLE_CONTENTS}/Helpers/SunshineTouch.app"
+            USE_SOURCE_PERMISSIONS
+            COMPONENT Runtime)
+
     if(SUNSHINE_ENABLE_TRAY)
         # Import Qt in this directory so its deployment commands and targets are visible here.
         set(_sunshine_module_path "${CMAKE_MODULE_PATH}")
@@ -89,6 +94,18 @@ qt6_deploy_runtime_dependencies(
         )
         if(NOT rc EQUAL 0)
             message(FATAL_ERROR \"codesign failed to remove existing signatures\")
+        endif()
+
+        set(_touch_helper \"\${_app}/Contents/Helpers/SunshineTouch.app\")
+        set(_touch_sign_args --sign -)
+        if(\"\$ENV{SHOULD_SIGN}\" STREQUAL \"true\")
+          set(_touch_sign_args --sign \"${APPLE_CODESIGN_IDENTITY}\" --timestamp --options=runtime)
+        endif()
+        # The touch entitlement is granted by a separate provisioning profile.
+        execute_process(COMMAND /usr/bin/codesign --force \${_touch_sign_args} \"\${_touch_helper}\"
+            RESULT_VARIABLE _touch_sign_result)
+        if(NOT _touch_sign_result EQUAL 0)
+            message(FATAL_ERROR \"codesign failed for the touch helper\")
         endif()
 
         # SHOULD_SIGN is set only when publish_release is true or when manually building

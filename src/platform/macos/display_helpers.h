@@ -8,10 +8,21 @@
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreVideo/CoreVideo.h>
 
+// standard includes
+#include <optional>
+#include <string_view>
+
 // local includes
 #include "src/platform/common.h"
 
 namespace platf::display_helpers {
+  /**
+   * @brief Parse a native macOS display ID carried in an output name.
+   * @param display_name Decimal CoreGraphics display ID.
+   * @return The parsed ID, or no value when the name is invalid.
+   */
+  std::optional<CGDirectDisplayID> parse_display_id(std::string_view display_name);
+
   /**
    * @brief Fill a pixel buffer with black.
    *

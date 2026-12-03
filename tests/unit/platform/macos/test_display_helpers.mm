@@ -234,6 +234,8 @@ TEST(DisplayHelpers, InitDisplayGeometryMatchesCoreGraphics) {
   test_display_t display;
   platf::display_helpers::init_display_geometry(display, display_id);
 
+  EXPECT_EQ(display.output_name, std::to_string(display_id));
+
   EXPECT_EQ(display.offset_x, static_cast<int>(selected.origin.x));
   EXPECT_EQ(display.offset_y, static_cast<int>(selected.origin.y));
   EXPECT_EQ(display.logical_width, static_cast<int>(selected.size.width));
@@ -244,3 +246,10 @@ TEST(DisplayHelpers, InitDisplayGeometryMatchesCoreGraphics) {
   EXPECT_EQ(display.env_logical_height, static_cast<int>(desktop.size.height));
 }
 #endif
+
+TEST(DisplayHelpers, ParsesOnlyNumericCoreGraphicsDisplayIds) {
+  EXPECT_EQ(platf::display_helpers::parse_display_id("4294967295"), 4294967295U);
+  EXPECT_FALSE(platf::display_helpers::parse_display_id("4294967296"));
+  EXPECT_FALSE(platf::display_helpers::parse_display_id("1x"));
+  EXPECT_FALSE(platf::display_helpers::parse_display_id(""));
+}
